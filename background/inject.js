@@ -37,6 +37,7 @@ md.inject = ({storage: {state}}) => (id) => {
       state.content.mathjax && ['/content/mathjax.js', '/vendor/mathjax/tex-mml-chtml.js'],
       '/content/index.js',
       '/content/scroll.js',
+      '/content/preview.js',
       state.content.autoreload && '/content/autoreload.js',
     ].filter(Boolean).flat(),
     injectImmediately: true

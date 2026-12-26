@@ -12,13 +12,16 @@ md.messages = ({storage: {defaults, state, set}, compilers, mathjax, xhr, webreq
         markdown = jax.tokenize(markdown)
       }
 
-      var html = compilers[state.compiler].compile(markdown)
+      var html = compilers[state.compiler].compile(markdown, sender.url)
 
       if (state.content.mathjax) {
         html = jax.detokenize(html)
       }
 
       sendResponse({message: 'html', html})
+    }
+    else if (req.message === 'preview') {
+      xhr.preview(sender.url, req.href).then(sendResponse, () => sendResponse(null))
     }
     else if (req.message === 'autoreload') {
       xhr.get(req.location, (err, body) => {

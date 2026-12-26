@@ -96,7 +96,30 @@ var onupdate = {
   }
 }
 
+function fragmentTarget (hash) {
+  var id = hash.slice(1)
+  try {
+    id = decodeURIComponent(id)
+  }
+  catch (err) {
+    // A literal percent sign is also valid in an element ID.
+  }
+  return document.getElementById(id) || document.getElementsByName(id)[0]
+}
+
+function checkAnchors () {
+  var page = location.href.split('#')[0]
+  for (var link of document.querySelectorAll('#_html a[href*="#"]')) {
+    if (!link.hash || link.href.split('#')[0] !== page || /^#(?:top$|:~:)/i.test(link.hash)) continue
+    if (!fragmentTarget(link.hash)) {
+      link.classList.add('_broken')
+      link.title = `Missing target: ${link.hash}`
+    }
+  }
+}
+
 var update = (update) => {
+  if (!state.raw) checkAnchors()
   scroll(update)
 
   if (state.content.syntax) {
@@ -208,7 +231,7 @@ function mount () {
 }
 
 var anchors = (html) =>
-  html.replace(/(<h[1-6] id="(.*?)">)/g, (header, _, id) =>
+  html.replace(/<h[1-6]\b[^>]*?\sid="([^"]*)"[^>]*>/g, (header, id) =>
     header +
     '<a class="anchor" name="' + id + '" href="#' + id + '">' +
     '<span class="octicon octicon-link"></span></a>'
@@ -221,7 +244,7 @@ var toc = (() => {
   return {
     render: (html) =>
       walk(
-        /<h([1-6]) id="(.*?)">(.*?)<\/h[1-6]>/gs,
+        /<h([1-6])\b[^>]*?\sid="([^"]*)"[^>]*>(.*?)<\/h[1-6]>/gs,
         html,
         ['level', 'id', 'title']
       )

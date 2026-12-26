@@ -80,7 +80,7 @@ var scroll = (() => {
   }
   function get (container, prefix, offset) {
     var key = prefix + location.origin + location.pathname
-    if (offset) {
+    if (offset !== undefined) {
       container.scrollTop = offset
       return
     }
@@ -104,6 +104,25 @@ var scroll = (() => {
       }
     })
   }
+  var sections = []
+  var active
+  function highlight () {
+    if (state.raw || !sections.length) return
+    // Find the last heading above the reading position without measuring every heading.
+    var low = 0, high = sections.length
+    while (low < high) {
+      var mid = Math.floor((low + high) / 2)
+      if (sections[mid].heading.getBoundingClientRect().top <= 32) low = mid + 1
+      else high = mid
+    }
+    var bottom = window.scrollY > 0 && window.scrollY + innerHeight >= document.scrollingElement.scrollHeight - 1
+    var link = sections[bottom ? sections.length - 1 : Math.max(0, low - 1)].link
+    if (link === active) return
+    active?.removeAttribute('aria-current')
+    active = link
+    active.setAttribute('aria-current', 'location')
+    active.scrollIntoView({block: 'nearest'})
+  }
   var listening = false
   return (update) => {
     if ($('#_toc') && state.raw) $('#_toc').style.visibility = 'hidden'
@@ -113,22 +132,24 @@ var scroll = (() => {
         html.scrollTop ? (html.scrollTop = 0, html) : $('body')
       ))()
 
-      if (!update && location.hash && document.getElementById(location.hash.slice(1))) {
-        get(container, 'md-', document.getElementById(location.hash.slice(1)).offsetTop)
-      }
-      else {
-        get(container, 'md-')
-      }
+      var target = !update && location.hash ? fragmentTarget(location.hash) : null
+      get(container, 'md-', target?.offsetTop)
 
       if (state.content.toc) {
-        setTimeout(() => get($('#_toc'), 'md-toc-'), 10)
+        sections = Array.from(document.querySelectorAll('#_toc a[href]'), (link) => ({
+          link, heading: fragmentTarget(link.hash)
+        })).filter(({heading}) => heading)
+        get($('#_toc'), 'md-toc-')
+        highlight()
       }
 
       if (!listening) {
         listening = true
         set(container, 'md-')
         if (state.content.toc) {
-          setTimeout(() => set($('#_toc'), 'md-toc-'), 10)
+          set($('#_toc'), 'md-toc-')
+          window.addEventListener('scroll', highlight, {passive: true})
+          window.addEventListener('resize', highlight)
         }
       }
 

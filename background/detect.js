@@ -73,6 +73,13 @@ md.detect = ({storage: {state}, inject}) => {
               inject(id)
             }
           }
+          else if (state.origins['file://'] && win.header === 'text/plain' &&
+            /^file:\/\/\/[^#]*#L[1-9]\d*(?:-L[1-9]\d*)?$/.test(win.url)) {
+            chrome.scripting.executeScript({
+              target: {tabId: id},
+              files: ['/content/lines.js']
+            })
+          }
         })
       })
     }
