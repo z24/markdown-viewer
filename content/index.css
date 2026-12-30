@@ -29,7 +29,7 @@ details summary {
   visibility: hidden;
 }
 
-/* Local source preview */
+/* Local source and image preview */
 #_preview {
   position: fixed;
   z-index: 2147483647;
@@ -49,6 +49,10 @@ details summary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   tab-size: 4;
+}
+#_preview._image {
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
 }
 #_preview::before {
   content: attr(data-source);
